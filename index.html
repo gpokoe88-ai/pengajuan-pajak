@@ -47,7 +47,7 @@
                     <i class="fa-solid fa-file-csv"></i> Export CSV
                 </button>
                 <button onclick="printReport()" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition">
-                    <i class="fa-solid fa-print"></i> Cetak Laporan
+                    <i class="fa-solid fa-print"></i> Cetak Terpilih
                 </button>
                 <button onclick="openDataModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition">
                     <i class="fa-solid fa-plus"></i> Tambah Data
@@ -106,8 +106,8 @@
         <!-- GRAND TOTAL BANNER -->
         <div class="bg-slate-900 text-white p-4 rounded-xl shadow-md flex justify-between items-center">
             <div>
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Grand Total Pajak & Operasional</p>
-                <p class="text-xs text-slate-300 mt-0.5">Total XSSP + XBPHTB + Operasional</p>
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Grand Total Pajak & Operasional (Terpilih)</p>
+                <p class="text-xs text-slate-300 mt-0.5">Hanya menghitung baris yang dicentang</p>
             </div>
             <h2 id="statGrandTotal" class="text-2xl font-extrabold text-emerald-400">Rp 0</h2>
         </div>
@@ -119,7 +119,7 @@
                 <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari nama konsumen, NOP, blok..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 items-center">
                 <select id="filterPerum" onchange="renderTable()" class="bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Proyek</option>
                 </select>
@@ -127,6 +127,9 @@
                 <select id="filterNotaris" onchange="renderTable()" class="bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Notaris</option>
                 </select>
+
+                <button onclick="selectAllRows(true)" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">Pilih Semua</button>
+                <button onclick="selectAllRows(false)" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">Clear Pilihan</button>
 
                 <button onclick="resetFilters()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
                     <i class="fa-solid fa-rotate-left"></i> Reset
@@ -139,6 +142,7 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead class="bg-slate-100 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
+                        <th class="p-2 text-center w-10"><input type="checkbox" id="checkAllMaster" onclick="toggleCheckAll(this)" checked title="Pilih Semua"></th>
                         <th class="p-2 text-center">NO</th>
                         <th class="p-2 text-center">PROYEK</th>
                         <th class="p-2">NAMA KONSUMEN</th>
@@ -444,7 +448,6 @@
         let currentTitle = localStorage.getItem('app_title') || 'PENGAJUAN PAJAK JUNI 2026';
         let currentSubtitle = localStorage.getItem('app_subtitle') || 'Sistem Pengelolaan BPHTB & SSP';
 
-        // DATA DEFAULT DARI GAMBAR KONSUMEN DAHULU
         const defaultData = [
             {
                 nama: "YULI NI'AMAH",
@@ -464,6 +467,7 @@
                 notaris: "ANITA",
                 jenisPengajuan: "LENGKAP",
                 keterangan: "-",
+                selected: true,
                 docs: { ssp_bayar: null, ssp_validasi: null, bphtb_bayar: null, bphtb_validasi: null }
             },
             {
@@ -484,6 +488,7 @@
                 notaris: "ANITA",
                 jenisPengajuan: "LENGKAP",
                 keterangan: "-",
+                selected: true,
                 docs: { ssp_bayar: null, ssp_validasi: null, bphtb_bayar: null, bphtb_validasi: null }
             },
             {
@@ -504,6 +509,7 @@
                 notaris: "DAHLIA",
                 jenisPengajuan: "SSP_ONLY",
                 keterangan: "-",
+                selected: true,
                 docs: { ssp_bayar: null, ssp_validasi: null, bphtb_bayar: null, bphtb_validasi: null }
             },
             {
@@ -524,6 +530,7 @@
                 notaris: "INDA",
                 jenisPengajuan: "SSP_ONLY",
                 keterangan: "-",
+                selected: true,
                 docs: { ssp_bayar: null, ssp_validasi: null, bphtb_bayar: null, bphtb_validasi: null }
             },
             {
@@ -544,11 +551,14 @@
                 notaris: "INDA",
                 jenisPengajuan: "SSP_ONLY",
                 keterangan: "-",
+                selected: true,
                 docs: { ssp_bayar: null, ssp_validasi: null, bphtb_bayar: null, bphtb_validasi: null }
             }
         ];
 
         let consumers = JSON.parse(localStorage.getItem('pajak_consumers')) || defaultData;
+        // Pastikan setiap data lama memiliki properti selected
+        consumers.forEach(c => { if(c.selected === undefined) c.selected = true; });
 
         let activeConsumerIndex = null;
         let isManualOverride = false;
@@ -662,6 +672,7 @@
                 validasi: 48750,
                 biayaInput: 48750,
                 adm: 2500,
+                selected: true,
                 docs: (index >= 0 && consumers[index].docs) ? consumers[index].docs : {
                     ssp_bayar: null,
                     ssp_validasi: null,
@@ -671,6 +682,7 @@
             };
 
             if (index >= 0) {
+                newObj.selected = consumers[index].selected;
                 consumers[index] = newObj;
             } else {
                 consumers.push(newObj);
@@ -684,6 +696,22 @@
 
         function saveToLocalStorage() {
             localStorage.setItem('pajak_consumers', JSON.stringify(consumers));
+        }
+
+        function toggleRowSelect(index, isChecked) {
+            consumers[index].selected = isChecked;
+            saveToLocalStorage();
+            renderTable();
+        }
+
+        function selectAllRows(status) {
+            consumers.forEach(item => { item.selected = status; });
+            saveToLocalStorage();
+            renderTable();
+        }
+
+        function toggleCheckAll(master) {
+            selectAllRows(master.checked);
         }
 
         function renderTable() {
@@ -708,9 +736,13 @@
 
                 if (matchSearch && matchPerum && matchNotaris) {
                     totalTx++;
-                    sumBPHTB += item.bphtb;
-                    sumSSP += item.ssp;
-                    sumOp += (item.validasi + item.biayaInput + item.adm);
+                    
+                    // Hanya hitung ke total jika dicentang (selected)
+                    if (item.selected !== false) {
+                        sumBPHTB += item.bphtb;
+                        sumSSP += item.ssp;
+                        sumOp += (item.validasi + item.biayaInput + item.adm);
+                    }
 
                     let attachedCount = 0;
                     if (item.docs) {
@@ -718,8 +750,9 @@
                     }
 
                     const tr = document.createElement('tr');
-                    tr.className = "hover:bg-slate-50 border-b transition text-[11px]";
+                    tr.className = `hover:bg-slate-50 border-b transition text-[11px] ${item.selected === false ? 'opacity-40 bg-slate-50' : ''}`;
                     tr.innerHTML = `
+                        <td class="p-2 text-center"><input type="checkbox" ${item.selected !== false ? 'checked' : ''} onchange="toggleRowSelect(${index}, this.checked)"></td>
                         <td class="p-2 text-center font-medium text-slate-500">${totalTx}</td>
                         <td class="p-2 text-center font-bold text-blue-600">${item.perum}</td>
                         <td class="p-2 font-bold text-slate-800">${item.nama}</td>
@@ -927,37 +960,47 @@
             let sumValidasi = 0;
             let sumInput = 0;
             let sumADM = 0;
+            let printedCount = 0;
 
-            consumers.forEach((item, idx) => {
-                sumBPHTB += (item.bphtb || 0);
-                sumSSP += (item.ssp || 0);
-                sumValidasi += (item.validasi || 0);
-                sumInput += (item.biayaInput || 0);
-                sumADM += (item.adm || 0);
+            consumers.forEach((item) => {
+                // Hanya cetak data yang dicentang (selected !== false)
+                if (item.selected !== false) {
+                    printedCount++;
+                    sumBPHTB += (item.bphtb || 0);
+                    sumSSP += (item.ssp || 0);
+                    sumValidasi += (item.validasi || 0);
+                    sumInput += (item.biayaInput || 0);
+                    sumADM += (item.adm || 0);
 
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${idx + 1}</td>
-                    <td>${item.perum || '-'}</td>
-                    <td style="text-align:left; font-weight:bold;">${item.nama}</td>
-                    <td>${item.nop || '-'}</td>
-                    <td>${item.blok || '-'}</td>
-                    <td>${item.kav || '-'}</td>
-                    <td>${item.luas || 0}</td>
-                    <td>${item.ket || '-'}</td>
-                    <td style="text-align:right;">${formatRp(item.hargaM2)}</td>
-                    <td style="text-align:right;">${formatRp(item.hargaJual)}</td>
-                    <td style="text-align:right;">${formatRp(item.bphtb)}</td>
-                    <td style="text-align:right;">${formatRp(item.ssp)}</td>
-                    <td style="text-align:right;">${formatRp(item.validasi)}</td>
-                    <td style="text-align:right;">${formatRp(item.biayaInput)}</td>
-                    <td style="text-align:right;">${formatRp(item.adm)}</td>
-                    <td>${item.notaris || '-'}</td>
-                `;
-                printTableBody.appendChild(tr);
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${printedCount}</td>
+                        <td>${item.perum || '-'}</td>
+                        <td style="text-align:left; font-weight:bold;">${item.nama}</td>
+                        <td>${item.nop || '-'}</td>
+                        <td>${item.blok || '-'}</td>
+                        <td>${item.kav || '-'}</td>
+                        <td>${item.luas || 0}</td>
+                        <td>${item.ket || '-'}</td>
+                        <td style="text-align:right;">${formatRp(item.hargaM2)}</td>
+                        <td style="text-align:right;">${formatRp(item.hargaJual)}</td>
+                        <td style="text-align:right;">${formatRp(item.bphtb)}</td>
+                        <td style="text-align:right;">${formatRp(item.ssp)}</td>
+                        <td style="text-align:right;">${formatRp(item.validasi)}</td>
+                        <td style="text-align:right;">${formatRp(item.biayaInput)}</td>
+                        <td style="text-align:right;">${formatRp(item.adm)}</td>
+                        <td>${item.notaris || '-'}</td>
+                    `;
+                    printTableBody.appendChild(tr);
+                }
             });
 
-            // Baris Total Rincian Masing-Masing Kolom
+            if (printedCount === 0) {
+                alert("Tidak ada data yang dicentang untuk dicetak!");
+                return;
+            }
+
+            // Baris Total Rincian Masing-Masing Kolom Terpilih
             const subtotalRow = document.createElement('tr');
             subtotalRow.style.fontWeight = 'bold';
             subtotalRow.style.backgroundColor = '#f0f4f8';
@@ -972,7 +1015,7 @@
             `;
             printTableBody.appendChild(subtotalRow);
 
-            // Baris Grand Total Gabungan
+            // Baris Grand Total Gabungan Terpilih
             const grandTotal = sumBPHTB + sumSSP + sumValidasi + sumInput + sumADM;
             const grandTotalRow = document.createElement('tr');
             grandTotalRow.style.fontWeight = 'bold';
@@ -990,9 +1033,18 @@
         function exportCSV() {
             let csv = "NO,PROYEK,NAMA KONSUMEN,NOP,BLOK,KAV,LUAS,KET,HRG/M2,HARGA JUAL,XBPHTB,XSSP,VALIDASI BIAYA INPUT,BIAYA INPUT,BIAYA ADM,NOTARIS,KETERANGAN\n";
 
-            consumers.forEach((c, idx) => {
-                csv += `"${idx+1}","${c.perum}","${c.nama}","${c.nop}","${c.blok}","${c.kav}","${c.luas}","${c.ket}","${c.hargaM2}","${c.hargaJual}","${c.bphtb}","${c.ssp}","${c.validasi}","${c.biayaInput}","${c.adm}","${c.notaris}","${c.keterangan || '-'}"\n`;
+            let count = 0;
+            consumers.forEach((c) => {
+                if (c.selected !== false) {
+                    count++;
+                    csv += `"${count}","${c.perum}","${c.nama}","${c.nop}","${c.blok}","${c.kav}","${c.luas}","${c.ket}","${c.hargaM2}","${c.hargaJual}","${c.bphtb}","${c.ssp}","${c.validasi}","${c.biayaInput}","${c.adm}","${c.notaris}","${c.keterangan || '-'}"\n`;
+                }
             });
+
+            if (count === 0) {
+                alert("Tidak ada data yang dicentang untuk diexport!");
+                return;
+            }
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
