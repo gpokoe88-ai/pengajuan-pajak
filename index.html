@@ -96,7 +96,7 @@
                     <div>
                         <p class="text-xs text-slate-500 font-semibold uppercase">Biaya Operasional</p>
                         <h3 id="statTotalOperasional" class="text-xl font-bold text-slate-800 mt-1">Rp 0</h3>
-                        <p class="text-[10px] text-slate-400 mt-0.5">Validasi + Input + ADM</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Validasi + Biaya Input + ADM</p>
                     </div>
                     <div class="p-2.5 bg-purple-50 text-purple-600 rounded-lg"><i class="fa-solid fa-calculator text-lg"></i></div>
                 </div>
@@ -170,7 +170,7 @@
             </table>
         </div>
 
-        <p class="text-[11px] text-slate-500 italic">* Catatan: Nilai Validasi Biaya Input dan Biaya Input merupakan angka bersih setelah kena potongan pajak sebesar 2.5%.</p>
+        <p class="text-[11px] text-slate-500 italic">* Catatan: Nilai Validasi dan Biaya Input dapat diatur dengan atau tanpa potongan 2,5% sesuai pilihan saat input/edit data. Biaya Admin tidak dikenakan potongan 2,5%.</p>
     </main>
 
     <!-- PRINT VIEW TEMPLATE (Print Only) -->
@@ -209,7 +209,7 @@
 
         <div class="mt-3 p-2 border border-slate-400 text-[9px] bg-slate-50">
             <p class="font-bold">* KETERANGAN PENTING UNTUK TIM KEUANGAN:</p>
-            <p>- Nilai pada kolom <strong>VALIDASI BPHTB</strong> dan <strong>BIAYA INPUT</strong> di atas merupakan hasil nilai transaksi bersih setelah dikenakan <strong>potongan pajak sebesar 2.5%</strong>.</p>
+            <p>- Nilai pada kolom <strong>VALIDASI BPHTB</strong> dan <strong>BIAYA INPUT</strong> merupakan nominal setelah disesuaikan dengan opsi potongan 2,5% (jika diaktifkan). Kolom <strong>BIAYA ADM</strong> tidak dikenakan potongan 2,5%.</p>
         </div>
 
         <div class="mt-6 flex justify-between text-center text-[9px]">
@@ -282,17 +282,22 @@
 
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Luas Tanah (m²)</label>
-                        <input type="number" id="inputLuas" required oninput="calculatePajak()" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="number" id="inputLuas" oninput="onLuasOrHargaM2Change()" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Harga / m² (Rp)</label>
-                        <input type="number" id="inputHargaM2" required oninput="calculatePajak()" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="number" id="inputHargaM2" oninput="onLuasOrHargaM2Change()" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Harga Jual (Rp)</label>
-                        <input type="number" id="inputHargaJual" readonly class="w-full px-3 py-2 border rounded-lg bg-slate-100 font-bold text-slate-700">
+                    <div class="sm:col-span-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block font-semibold text-slate-700">Harga Jual (Rp) — Bisa diubah bebas (harga rumah/pasaran)</label>
+                            <button type="button" onclick="hitungHargaJualDariLuas()" class="text-[11px] text-blue-600 hover:underline font-semibold">
+                                <i class="fa-solid fa-calculator"></i> Hitung dari Luas × Hrg/m²
+                            </button>
+                        </div>
+                        <input type="number" id="inputHargaJual" required oninput="onHargaJualManualInput()" class="w-full px-3 py-2 border rounded-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
                     <div>
@@ -312,10 +317,11 @@
 
                     <div class="sm:col-span-2">
                         <label class="block font-semibold text-slate-700 mb-1">Keterangan Tambahan / Catatan</label>
-                        <input type="text" id="inputKeterangan" placeholder="Contoh: Kurang bayar SSP lembar ke-2" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="inputKeterangan" placeholder="Contoh: Rumah siap huni / Kurang bayar SSP" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
 
+                <!-- NOMINAL PAJAK INPUT -->
                 <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-amber-800 mb-1">Nominal XBPHTB (Rp)</label>
@@ -327,18 +333,40 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-100 p-3 rounded-lg border border-slate-200 text-[11px] grid grid-cols-3 gap-2 text-center">
-                    <div>
-                        <span class="text-slate-500 block">Validasi (Nett):</span>
-                        <span id="calcValidasi" class="font-bold text-slate-700">Rp 0</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-500 block">Biaya Input (Nett):</span>
-                        <span id="calcInput" class="font-bold text-slate-700">Rp 0</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-500 block">Biaya ADM:</span>
-                        <span id="calcADM" class="font-bold text-slate-700">Rp 2.500</span>
+                <!-- INPUT BIAYA OPERASIONAL + OPSI POTONGAN 2,5% -->
+                <div class="bg-purple-50/60 p-3 rounded-lg border border-purple-200 space-y-3">
+                    <div class="font-bold text-purple-900">Biaya Operasional (Validasi & Biaya Input bisa dipotong 2,5% | Biaya Admin tanpa potongan)</div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Validasi -->
+                        <div class="bg-white p-2.5 rounded border border-slate-200 space-y-1.5">
+                            <label class="block font-semibold text-slate-700">Biaya Validasi (Rp)</label>
+                            <input type="number" id="inputValidasiRaw" value="50000" oninput="updateOperasionalPreview()" class="w-full px-2.5 py-1.5 border rounded focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold">
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer select-none">
+                                <input type="checkbox" id="potongValidasi25" checked onchange="updateOperasionalPreview()">
+                                <span>Potong 2,5%</span>
+                            </label>
+                            <div class="text-[11px] text-purple-800 font-bold">Hasil: <span id="calcValidasi">Rp 48.750</span></div>
+                        </div>
+
+                        <!-- Biaya Input -->
+                        <div class="bg-white p-2.5 rounded border border-slate-200 space-y-1.5">
+                            <label class="block font-semibold text-slate-700">Biaya Input (Rp)</label>
+                            <input type="number" id="inputBiayaInputRaw" value="50000" oninput="updateOperasionalPreview()" class="w-full px-2.5 py-1.5 border rounded focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold">
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer select-none">
+                                <input type="checkbox" id="potongBiayaInput25" checked onchange="updateOperasionalPreview()">
+                                <span>Potong 2,5%</span>
+                            </label>
+                            <div class="text-[11px] text-purple-800 font-bold">Hasil: <span id="calcInput">Rp 48.750</span></div>
+                        </div>
+
+                        <!-- Biaya Admin (Tanpa potongan 2,5%) -->
+                        <div class="bg-white p-2.5 rounded border border-slate-200 space-y-1.5">
+                            <label class="block font-semibold text-slate-700">Biaya Admin (Rp)</label>
+                            <input type="number" id="inputBiayaAdmRaw" value="2500" oninput="updateOperasionalPreview()" class="w-full px-2.5 py-1.5 border rounded focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold">
+                            <div class="text-[10px] text-slate-400 pt-0.5">Tanpa potongan 2,5%</div>
+                            <div class="text-[11px] text-purple-800 font-bold">Hasil: <span id="calcADM">Rp 2.500</span></div>
+                        </div>
                     </div>
                 </div>
 
@@ -461,7 +489,11 @@
                 hargaJual: 6000000,
                 bphtb: 300000,
                 ssp: 150000,
+                validasiRaw: 50000,
+                potongValidasi25: true,
                 validasi: 48750,
+                biayaInputRaw: 50000,
+                potongBiayaInput25: true,
                 biayaInput: 48750,
                 adm: 2500,
                 notaris: "ANITA",
@@ -482,7 +514,11 @@
                 hargaJual: 43200000,
                 bphtb: 2160000,
                 ssp: 1080000,
+                validasiRaw: 50000,
+                potongValidasi25: true,
                 validasi: 48750,
+                biayaInputRaw: 50000,
+                potongBiayaInput25: true,
                 biayaInput: 48750,
                 adm: 2500,
                 notaris: "ANITA",
@@ -503,7 +539,11 @@
                 hargaJual: 18000000,
                 bphtb: 0,
                 ssp: 450000,
+                validasiRaw: 0,
+                potongValidasi25: false,
                 validasi: 0,
+                biayaInputRaw: 0,
+                potongBiayaInput25: false,
                 biayaInput: 0,
                 adm: 2500,
                 notaris: "DAHLIA",
@@ -524,7 +564,11 @@
                 hargaJual: 9600000,
                 bphtb: 0,
                 ssp: 240000,
+                validasiRaw: 0,
+                potongValidasi25: false,
                 validasi: 0,
+                biayaInputRaw: 0,
+                potongBiayaInput25: false,
                 biayaInput: 0,
                 adm: 2500,
                 notaris: "INDA",
@@ -545,7 +589,11 @@
                 hargaJual: 133500000,
                 bphtb: 0,
                 ssp: 1335000,
+                validasiRaw: 0,
+                potongValidasi25: false,
                 validasi: 0,
+                biayaInputRaw: 0,
+                potongBiayaInput25: false,
                 biayaInput: 0,
                 adm: 2500,
                 notaris: "INDA",
@@ -557,11 +605,11 @@
         ];
 
         let consumers = JSON.parse(localStorage.getItem('pajak_consumers')) || defaultData;
-        // Pastikan setiap data lama memiliki properti selected
-        consumers.forEach(c => { if(c.selected === undefined) c.selected = true; });
+        consumers.forEach(c => { if (c.selected === undefined) c.selected = true; });
 
         let activeConsumerIndex = null;
-        let isManualOverride = false;
+        let isManualNominalOverride = false;
+        let isHargaJualManual = false;
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('appTitle').innerText = currentTitle;
@@ -592,27 +640,78 @@
             return "Rp " + Number(num || 0).toLocaleString('id-ID');
         }
 
+        function hitungNilaiSetelahPotong25(rawVal, isPotong) {
+            const val = parseFloat(rawVal) || 0;
+            return isPotong ? Math.round(val * (1 - 0.025)) : Math.round(val);
+        }
+
+        function updateOperasionalPreview() {
+            const valRaw = parseFloat(document.getElementById('inputValidasiRaw').value) || 0;
+            const potongVal = document.getElementById('potongValidasi25').checked;
+            const valFinal = hitungNilaiSetelahPotong25(valRaw, potongVal);
+
+            const inpRaw = parseFloat(document.getElementById('inputBiayaInputRaw').value) || 0;
+            const potongInp = document.getElementById('potongBiayaInput25').checked;
+            const inpFinal = hitungNilaiSetelahPotong25(inpRaw, potongInp);
+
+            const admFinal = Math.round(parseFloat(document.getElementById('inputBiayaAdmRaw').value) || 0);
+
+            document.getElementById('calcValidasi').innerText = formatRp(valFinal);
+            document.getElementById('calcInput').innerText = formatRp(inpFinal);
+            document.getElementById('calcADM').innerText = formatRp(admFinal);
+
+            return {
+                validasiRaw: valRaw,
+                potongValidasi25: potongVal,
+                validasi: valFinal,
+                biayaInputRaw: inpRaw,
+                potongBiayaInput25: potongInp,
+                biayaInput: inpFinal,
+                adm: admFinal
+            };
+        }
+
+        function onLuasOrHargaM2Change() {
+            if (!isHargaJualManual) {
+                const luas = parseFloat(document.getElementById('inputLuas').value) || 0;
+                const hargaM2 = parseFloat(document.getElementById('inputHargaM2').value) || 0;
+                if (luas > 0 && hargaM2 > 0) {
+                    document.getElementById('inputHargaJual').value = Math.round(luas * hargaM2);
+                }
+            }
+            calculatePajak();
+        }
+
+        function hitungHargaJualDariLuas() {
+            const luas = parseFloat(document.getElementById('inputLuas').value) || 0;
+            const hargaM2 = parseFloat(document.getElementById('inputHargaM2').value) || 0;
+            isHargaJualManual = false;
+            document.getElementById('inputHargaJual').value = Math.round(luas * hargaM2);
+            calculatePajak();
+        }
+
+        function onHargaJualManualInput() {
+            isHargaJualManual = true;
+            calculatePajak();
+        }
+
         function handleJenisPengajuanChange() {
-            isManualOverride = false;
+            isManualNominalOverride = false;
             calculatePajak();
         }
 
         function manualNominalChange() {
-            isManualOverride = true;
+            isManualNominalOverride = true;
         }
 
         function calculatePajak() {
-            const luas = parseFloat(document.getElementById('inputLuas').value) || 0;
-            const hargaM2 = parseFloat(document.getElementById('inputHargaM2').value) || 0;
-            const hargaJual = luas * hargaM2;
-            document.getElementById('inputHargaJual').value = hargaJual;
-
+            const hargaJual = parseFloat(document.getElementById('inputHargaJual').value) || 0;
             const jenis = document.getElementById('inputJenisPengajuan').value;
 
             let bphtb = 0;
             let ssp = 0;
 
-            if (!isManualOverride) {
+            if (!isManualNominalOverride) {
                 if (jenis === "LENGKAP") {
                     bphtb = Math.round(hargaJual * 0.05);
                     ssp = Math.round(hargaJual * 0.025);
@@ -633,14 +732,6 @@
                 document.getElementById('customBPHTB').value = bphtb;
                 document.getElementById('customSSP').value = ssp;
             }
-
-            const validasiNett = 48750;
-            const inputNett = 48750;
-            const adm = 2500;
-
-            document.getElementById('calcValidasi').innerText = formatRp(validasiNett);
-            document.getElementById('calcInput').innerText = formatRp(inputNett);
-            document.getElementById('calcADM').innerText = formatRp(adm);
         }
 
         function saveData(e) {
@@ -649,10 +740,11 @@
             const index = parseInt(document.getElementById('editIndex').value);
             const luas = parseFloat(document.getElementById('inputLuas').value) || 0;
             const hargaM2 = parseFloat(document.getElementById('inputHargaM2').value) || 0;
-            const hargaJual = luas * hargaM2;
+            const hargaJual = parseFloat(document.getElementById('inputHargaJual').value) || 0;
 
             const bphtb = parseFloat(document.getElementById('customBPHTB').value) || 0;
             const ssp = parseFloat(document.getElementById('customSSP').value) || 0;
+            const ops = updateOperasionalPreview();
 
             const newObj = {
                 nama: document.getElementById('inputNama').value.toUpperCase(),
@@ -669,9 +761,13 @@
                 keterangan: document.getElementById('inputKeterangan').value || "-",
                 bphtb: bphtb,
                 ssp: ssp,
-                validasi: 48750,
-                biayaInput: 48750,
-                adm: 2500,
+                validasiRaw: ops.validasiRaw,
+                potongValidasi25: ops.potongValidasi25,
+                validasi: ops.validasi,
+                biayaInputRaw: ops.biayaInputRaw,
+                potongBiayaInput25: ops.potongBiayaInput25,
+                biayaInput: ops.biayaInput,
+                adm: ops.adm,
                 selected: true,
                 docs: (index >= 0 && consumers[index].docs) ? consumers[index].docs : {
                     ssp_bayar: null,
@@ -736,12 +832,11 @@
 
                 if (matchSearch && matchPerum && matchNotaris) {
                     totalTx++;
-                    
-                    // Hanya hitung ke total jika dicentang (selected)
+
                     if (item.selected !== false) {
-                        sumBPHTB += item.bphtb;
-                        sumSSP += item.ssp;
-                        sumOp += (item.validasi + item.biayaInput + item.adm);
+                        sumBPHTB += (item.bphtb || 0);
+                        sumSSP += (item.ssp || 0);
+                        sumOp += ((item.validasi || 0) + (item.biayaInput || 0) + (item.adm || 0));
                     }
 
                     let attachedCount = 0;
@@ -797,7 +892,8 @@
             document.getElementById('editIndex').value = index;
             const form = document.getElementById('consumerForm');
             form.reset();
-            isManualOverride = false;
+            isManualNominalOverride = false;
+            isHargaJualManual = false;
 
             if (index >= 0) {
                 const item = consumers[index];
@@ -811,16 +907,30 @@
                 document.getElementById('inputLuas').value = item.luas;
                 document.getElementById('inputHargaM2').value = item.hargaM2;
                 document.getElementById('inputHargaJual').value = item.hargaJual;
+                isHargaJualManual = true;
                 document.getElementById('inputKet').value = item.ket;
                 document.getElementById('inputNotaris').value = item.notaris;
                 document.getElementById('inputKeterangan').value = item.keterangan || "";
                 document.getElementById('customBPHTB').value = item.bphtb;
                 document.getElementById('customSSP').value = item.ssp;
-                calculatePajak();
+                isManualNominalOverride = true;
+
+                document.getElementById('inputValidasiRaw').value = item.validasiRaw !== undefined ? item.validasiRaw : 50000;
+                document.getElementById('potongValidasi25').checked = item.potongValidasi25 !== undefined ? item.potongValidasi25 : true;
+                document.getElementById('inputBiayaInputRaw').value = item.biayaInputRaw !== undefined ? item.biayaInputRaw : 50000;
+                document.getElementById('potongBiayaInput25').checked = item.potongBiayaInput25 !== undefined ? item.potongBiayaInput25 : true;
+                document.getElementById('inputBiayaAdmRaw').value = item.adm !== undefined ? item.adm : 2500;
+
+                updateOperasionalPreview();
             } else {
                 document.getElementById('modalTitle').innerText = "Tambah Data Konsumen";
                 document.getElementById('inputJenisPengajuan').value = "LENGKAP";
-                document.getElementById('calcADM').innerText = "Rp 2.500";
+                document.getElementById('inputValidasiRaw').value = 50000;
+                document.getElementById('potongValidasi25').checked = true;
+                document.getElementById('inputBiayaInputRaw').value = 50000;
+                document.getElementById('potongBiayaInput25').checked = true;
+                document.getElementById('inputBiayaAdmRaw').value = 2500;
+                updateOperasionalPreview();
             }
 
             document.getElementById('dataModal').classList.remove('hidden');
@@ -963,7 +1073,6 @@
             let printedCount = 0;
 
             consumers.forEach((item) => {
-                // Hanya cetak data yang dicentang (selected !== false)
                 if (item.selected !== false) {
                     printedCount++;
                     sumBPHTB += (item.bphtb || 0);
@@ -1000,7 +1109,6 @@
                 return;
             }
 
-            // Baris Total Rincian Masing-Masing Kolom Terpilih
             const subtotalRow = document.createElement('tr');
             subtotalRow.style.fontWeight = 'bold';
             subtotalRow.style.backgroundColor = '#f0f4f8';
@@ -1015,7 +1123,6 @@
             `;
             printTableBody.appendChild(subtotalRow);
 
-            // Baris Grand Total Gabungan Terpilih
             const grandTotal = sumBPHTB + sumSSP + sumValidasi + sumInput + sumADM;
             const grandTotalRow = document.createElement('tr');
             grandTotalRow.style.fontWeight = 'bold';
